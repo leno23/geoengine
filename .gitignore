@@ -1,0 +1,41 @@
+# Binaries
+*.exe
+*.dll
+*.so
+*.dylib
+/geoengined
+
+# Test artifacts
+*.test
+coverage.out
+coverage.html
+*.cov
+
+# Data & logs
+/data/
+*.log
+*.snap
+*.wal
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Dependencies
+vendor/
+
+# Build artifacts
+dist/
+build/
