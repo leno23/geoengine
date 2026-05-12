@@ -1,106 +1,73 @@
 package http
 
 import (
-    "encoding/json"
-    "net/http"
-    "strconv"
-    "time"
+"net/http"
 
-    "github.com/yourcompany/geoengine/internal/application"
-    "github.com/yourcompany/geoengine/internal/platform/errors"
-    "github.com/yourcompany/geoengine/internal/platform/logger"
-    "github.com/yourcompany/geoengine/internal/platform/metrics"
+"github.com/tidwall/geoengine/internal/application"
+"github.com/tidwall/geoengine/internal/platform/event"
+"github.com/tidwall/geoengine/internal/platform/logger"
 )
 
 // SpatialHandler exposes geospatial operations over HTTP.
 type SpatialHandler struct {
-    service *application.SpatialQueryService
-    log     logger.Logger
+queries   *application.SpatialQueryService
+ingestion *application.IngestionService
+datasets  *application.DatasetService
+hooks     *application.HookService
+events    *event.Hub
+log       logger.Logger
+}
+
+// RouteOptions configures route registration.
+type RouteOptions struct {
+EnableLegacy bool
+EnableHooks  bool
+EnableStream bool
 }
 
 // NewSpatialHandler constructs the HTTP adapter.
-func NewSpatialHandler(svc *application.SpatialQueryService, log logger.Logger) *SpatialHandler {
-    return &SpatialHandler{service: svc, log: log.WithComponent("http_handler")}
+func NewSpatialHandler(
+queries *application.SpatialQueryService,
+ingestion *application.IngestionService,
+datasets *application.DatasetService,
+hooks *application.HookService,
+events *event.Hub,
+log logger.Logger,
+) *SpatialHandler {
+return &SpatialHandler{
+queries:   queries,
+ingestion: ingestion,
+datasets:  datasets,
+hooks:     hooks,
+events:    events,
+log:       log.WithComponent("http_handler"),
+}
 }
 
 // RegisterRoutes mounts endpoints on the provided mux.
-func (h *SpatialHandler) RegisterRoutes(mux *http.ServeMux) {
-    mux.HandleFunc("/v1/spatial/nearby", h.handleNearby)
-    mux.HandleFunc("/health", h.handleHealth)
-    mux.HandleFunc("/ready", h.handleReady)
+func (h *SpatialHandler) RegisterRoutes(mux *http.ServeMux, options RouteOptions) {
+mux.HandleFunc("/v1/spatial/nearby", h.withRequestID(h.handleNearby))
+mux.HandleFunc("/v1/spatial/bbox", h.withRequestID(h.handleBoundingBox))
+mux.HandleFunc("/v1/spatial/within", h.withRequestID(h.handlePolygon))
+mux.HandleFunc("/v1/spatial/nearest", h.withRequestID(h.handleNearest))
+mux.HandleFunc("/v1/spatial/entities", h.withRequestID(h.handleIngestEntity))
+mux.HandleFunc("/v1/spatial/entities/", h.withRequestID(h.handleEntityByID))
+mux.HandleFunc("/v1/datasets", h.withRequestID(h.handleDatasets))
+mux.HandleFunc("/v1/datasets/", h.withRequestID(h.handleDatasetByID))
+mux.HandleFunc("/v1/admin/index/stats", h.withRequestID(h.handleIndexStats))
+
+if options.EnableHooks {
+mux.HandleFunc("/v1/admin/hooks", h.withRequestID(h.handleHooks))
+mux.HandleFunc("/v1/admin/hooks/", h.withRequestID(h.handleHookByID))
+}
+if options.EnableStream {
+mux.HandleFunc("/v1/stream/ingest", h.withRequestID(h.handleIngestStream))
 }
 
-func (h *SpatialHandler) handleNearby(w http.ResponseWriter, r *http.Request) {
-    if r.Method != http.MethodGet {
-        h.respondError(w, http.StatusMethodNotAllowed, "only GET supported")
-        return
-    }
+mux.HandleFunc("/health", h.withRequestID(h.handleHealth))
+mux.HandleFunc("/ready", h.withRequestID(h.handleReady))
 
-    lat, err := strconv.ParseFloat(r.URL.Query().Get("lat"), 64)
-    if err != nil {
-        h.respondError(w, http.StatusBadRequest, "invalid latitude parameter")
-        return
-    }
-    lon, err := strconv.ParseFloat(r.URL.Query().Get("lon"), 64)
-    if err != nil {
-        h.respondError(w, http.StatusBadRequest, "invalid longitude parameter")
-        return
-    }
-    radius, err := strconv.ParseFloat(r.URL.Query().Get("radius"), 64)
-    if err != nil {
-        radius = 1.0
-    }
-
-    req := application.NearbyRequest{
-        Latitude: lat,
-        Longitude: lon,
-        RadiusKM: radius,
-        Dataset: r.URL.Query().Get("dataset"),
-        Limit:   1000,
-    }
-
-    resp, err := h.service.ExecuteNearby(r.Context(), req)
-    if err != nil {
-        switch e := err.(type) {
-        case *errors.DomainError:
-            if e.Code == "VALIDATION" {
-                h.respondError(w, http.StatusBadRequest, e.Message)
-                return
-            }
-        }
-        h.log.Error("nearby query failed", "error", err)
-        h.respondError(w, http.StatusInternalServerError, "query execution failed")
-        return
-    }
-
-    metrics.RequestCounter.WithLabelValues("/v1/spatial/nearby", "200").Inc()
-    h.respondJSON(w, http.StatusOK, resp)
+if options.EnableLegacy {
+mux.HandleFunc("/nearby", h.withRequestID(h.handleLegacyNearby))
 }
-
-func (h *SpatialHandler) handleHealth(w http.ResponseWriter, r *http.Request) {
-    h.respondJSON(w, http.StatusOK, map[string]interface{}{
-        "status":    "healthy",
-        "timestamp": time.Now().UTC().Format(time.RFC3339),
-    })
-}
-
-func (h *SpatialHandler) handleReady(w http.ResponseWriter, r *http.Request) {
-    h.respondJSON(w, http.StatusOK, map[string]string{"status": "ready"})
-}
-
-func (h *SpatialHandler) respondJSON(w http.ResponseWriter, status int, payload interface{}) {
-    w.Header().Set("Content-Type", "application/json")
-    w.Header().Set("X-Content-Type-Options", "nosniff")
-    w.Header().Set("X-Frame-Options", "DENY")
-    w.WriteHeader(status)
-    _ = json.NewEncoder(w).Encode(payload)
-}
-
-func (h *SpatialHandler) respondError(w http.ResponseWriter, status int, message string) {
-    metrics.RequestCounter.WithLabelValues("/v1/spatial/nearby", strconv.Itoa(status)).Inc()
-    h.respondJSON(w, status, map[string]interface{}{
-        "error":   message,
-        "status":  status,
-        "request_id": "",
-    })
 }

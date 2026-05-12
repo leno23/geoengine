@@ -1,9 +1,10 @@
 package validator
 
 import (
-    "fmt"
-    "regexp"
-    "strings"
+	"fmt"
+	"regexp"
+	"strings"
+	"time"
 )
 
 // SpatialValidator ensures geospatial inputs conform to operational constraints.
@@ -38,12 +39,28 @@ func (v *SpatialValidator) ValidateRadius(r float64) error {
 
 // ValidateDatasetID checks identifier format.
 func (v *SpatialValidator) ValidateDatasetID(id string) error {
-    if strings.TrimSpace(id) == "" {
-        return fmt.Errorf("dataset identifier cannot be empty")
-    }
-    matched, _ := regexp.MatchString(` + "`" + `^[a-zA-Z][a-zA-Z0-9_-]{2,62}$` + "`" + `, id)
-    if !matched {
-        return fmt.Errorf("dataset identifier %q does not match pattern", id)
-    }
-    return nil
+	if strings.TrimSpace(id) == "" {
+		return fmt.Errorf("dataset identifier cannot be empty")
+	}
+	matched, _ := regexp.MatchString(`^[a-zA-Z][a-zA-Z0-9_-]{2,62}$`, id)
+	if !matched {
+		return fmt.Errorf("dataset identifier %q does not match pattern", id)
+	}
+	return nil
+}
+
+// ValidateAltitudeRange ensures altitude bounds are coherent.
+func (v *SpatialValidator) ValidateAltitudeRange(min, max *float64) error {
+	if min != nil && max != nil && *min > *max {
+		return fmt.Errorf("altitude range min %f exceeds max %f", *min, *max)
+	}
+	return nil
+}
+
+// ValidateTimeWindow ensures temporal bounds are coherent.
+func (v *SpatialValidator) ValidateTimeWindow(start, end *time.Time) error {
+	if start != nil && end != nil && start.After(*end) {
+		return fmt.Errorf("time window start %s after end %s", start.Format(time.RFC3339), end.Format(time.RFC3339))
+	}
+	return nil
 }
