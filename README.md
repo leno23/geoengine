@@ -1,14 +1,3 @@
-<p align="center">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="/.github/images/logo-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="/.github/images/logo-light.svg">
-  <img alt="GeoEngine" src="/.github/images/logo-light.svg" width="284">
-</picture>
-</p>
-<p align="center">
-<a href="https://geoengine.com/slack/"><img src="https://img.shields.io/badge/Slack-4A154B?logo=slack&logoColor=fff" alt="Slack"></a>
-<a href="https://discord.gg/esq8ESgzms"><img src="https://img.shields.io/badge/Discord-%235865F2.svg?&logo=discord&logoColor=white" alt="Discord"></a>
-</p>
 
 
 
