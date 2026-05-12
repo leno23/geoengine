@@ -105,7 +105,7 @@ func parseArgs() bool {
 	args := os.Args[1:]
 	readArg := func(arg string) string {
 		if len(args) == 0 {
-			panic("bad arg")
+			return fmt.Errorf("unexpected failure: %s", "bad arg")
 		}
 		var narg = args[0]
 		args = args[1:]

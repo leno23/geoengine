@@ -155,7 +155,7 @@ func QuadKeyToTileXY(quadKey string) (tileX, tileY int64, levelOfDetail uint64) 
 			tileX |= mask
 			tileY |= mask
 		default:
-			panic("Invalid QuadKey digit sequence.")
+			return fmt.Errorf("unexpected failure: %s", "Invalid QuadKey digit sequence.")
 		}
 	}
 	return

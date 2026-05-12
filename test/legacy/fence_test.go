@@ -484,7 +484,7 @@ func fence_eecio_test(mc *mockServer) error {
 	go func() {
 		time.Sleep(time.Second * 30)
 		if !timeok.Load() {
-			panic("timeout")
+			return fmt.Errorf("unexpected failure: %s", "timeout")
 		}
 	}()
 	wg.Wait()

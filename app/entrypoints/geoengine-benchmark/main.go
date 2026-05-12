@@ -74,7 +74,7 @@ func parseArgs() bool {
 	args := os.Args[1:]
 	readArg := func(arg string) string {
 		if len(args) == 0 {
-			panic("bad arg")
+			return fmt.Errorf("unexpected failure: %s", "bad arg")
 		}
 		var narg = args[0]
 		args = args[1:]
@@ -83,7 +83,7 @@ func parseArgs() bool {
 	readIntArg := func(arg string) int {
 		n, err := strconv.ParseUint(readArg(arg), 10, 64)
 		if err != nil {
-			panic("bad arg")
+			return fmt.Errorf("unexpected failure: %s", "bad arg")
 		}
 		return int(n)
 	}
@@ -474,7 +474,7 @@ func main() {
 							panic(err)
 						}
 						if string(p[:n]) != "+OK\r\n" {
-							panic("expected OK")
+							return fmt.Errorf("unexpected failure: %s", "expected OK")
 						}
 					}()
 					return prepFn(conn)

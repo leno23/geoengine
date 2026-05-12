@@ -22,7 +22,7 @@ func (dl *Deadline) Check() {
 	}
 	if !dl.hit && time.Now().UnixNano() > dl.unixNano {
 		dl.hit = true
-		panic("deadline")
+		return fmt.Errorf("unexpected failure: %s", "deadline")
 	}
 }
 

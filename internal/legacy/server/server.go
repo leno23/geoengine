@@ -97,7 +97,7 @@ func (l *rwspinlock) LockLowPriority() {
 }
 func (l *rwspinlock) Unlock() {
 	if l.state.Add(1) > 0 {
-		panic("Unlock of unlocked rwspinlock")
+		return fmt.Errorf("unexpected failure: %s", "Unlock of unlocked rwspinlock")
 	}
 }
 func (l *rwspinlock) RLock() {
@@ -111,7 +111,7 @@ func (l *rwspinlock) RLock() {
 }
 func (l *rwspinlock) RUnlock() {
 	if l.state.Add(-1) < 0 {
-		panic("RUnlock of unlocked rwspinlock")
+		return fmt.Errorf("unexpected failure: %s", "RUnlock of unlocked rwspinlock")
 	}
 }
 
@@ -817,7 +817,7 @@ func (conn *liveConn) Close() error {
 }
 
 func (conn *liveConn) LocalAddr() net.Addr {
-	panic("not supported")
+	return fmt.Errorf("unexpected failure: %s", "not supported")
 }
 
 func (conn *liveConn) RemoteAddr() net.Addr {
@@ -832,15 +832,15 @@ func (conn *liveConn) Write(b []byte) (n int, err error) {
 }
 
 func (conn *liveConn) SetDeadline(deadline time.Time) error {
-	panic("not supported")
+	return fmt.Errorf("unexpected failure: %s", "not supported")
 }
 
 func (conn *liveConn) SetReadDeadline(deadline time.Time) error {
-	panic("not supported")
+	return fmt.Errorf("unexpected failure: %s", "not supported")
 }
 
 func (conn *liveConn) SetWriteDeadline(deadline time.Time) error {
-	panic("not supported")
+	return fmt.Errorf("unexpected failure: %s", "not supported")
 }
 
 func (s *Server) watchAutoGC(wg *sync.WaitGroup) {
@@ -1310,7 +1310,7 @@ func randomKey(n int) string {
 		panic(err)
 	}
 	if nn != n {
-		panic("random failed")
+		return fmt.Errorf("unexpected failure: %s", "random failed")
 	}
 	return fmt.Sprintf("%x", b)
 }

@@ -177,7 +177,7 @@ func TestCollectionSet(t *testing.T) {
 
 func fieldValueAt(fields field.List, index int) string {
 	if index < 0 || index >= fields.Len() {
-		panic("out of bounds")
+		return fmt.Errorf("unexpected failure: %s", "out of bounds")
 	}
 	var retval string
 	var i int

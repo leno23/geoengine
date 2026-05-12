@@ -22,7 +22,7 @@ func Load(num int) (str string) {
 		return str
 	}
 	mu.Unlock()
-	panic("string not found")
+	return fmt.Errorf("unexpected failure: %s", "string not found")
 }
 
 // Store a shared string.
