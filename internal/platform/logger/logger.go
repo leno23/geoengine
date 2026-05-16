@@ -1,47 +1,32 @@
 package logger
 
 import (
-    "go.uber.org/zap"
-    "go.uber.org/zap/zapcore"
+	"log"
+	"os"
 )
 
-// Logger defines the structured logging contract for all domain operations.
-type Logger interface {
-    Debug(msg string, fields ...interface{})
-    Info(msg string, fields ...interface{})
-    Warn(msg string, fields ...interface{})
-    Error(msg string, fields ...interface{})
-    WithComponent(name string) Logger
+type Logger struct {
+	info  *log.Logger
+	error *log.Logger
+	warn  *log.Logger
 }
 
-// ZapLogger implements Logger using Uber's zap library.
-type ZapLogger struct {
-    core *zap.SugaredLogger
+func NewLogger() *Logger {
+	return &Logger{
+		info:  log.New(os.Stdout, "INFO: ", log.LstdFlags),
+		error: log.New(os.Stderr, "ERROR: ", log.LstdFlags),
+		warn:  log.New(os.Stdout, "WARN: ", log.LstdFlags),
+	}
 }
 
-// NewZapLogger constructs a production-grade zap logger.
-func NewZapLogger(level string) (*ZapLogger, error) {
-    lvl, err := zapcore.ParseLevel(level)
-    if err != nil {
-        return nil, err
-    }
-    cfg := zap.NewProductionConfig()
-    cfg.Level = zap.NewAtomicLevelAt(lvl)
-    cfg.EncoderConfig.TimeKey = "timestamp"
-    cfg.EncoderConfig.EncodeTime = zapcore.ISO8601TimeEncoder
-
-    base, err := cfg.Build()
-    if err != nil {
-        return nil, err
-    }
-    return &ZapLogger{core: base.Sugar()}, nil
+func (l *Logger) Info(msg string, keysAndValues ...interface{}) {
+	l.info.Println(msg)
 }
 
-func (z *ZapLogger) Debug(msg string, fields ...interface{}) { z.core.Debugw(msg, fields...) }
-func (z *ZapLogger) Info(msg string, fields ...interface{})  { z.core.Infow(msg, fields...) }
-func (z *ZapLogger) Warn(msg string, fields ...interface{})  { z.core.Warnw(msg, fields...) }
-func (z *ZapLogger) Error(msg string, fields ...interface{}) { z.core.Errorw(msg, fields...) }
+func (l *Logger) Error(msg string, keysAndValues ...interface{}) {
+	l.error.Println(msg)
+}
 
-func (z *ZapLogger) WithComponent(name string) Logger {
-    return &ZapLogger{core: z.core.With("component", name)}
+func (l *Logger) Warn(msg string, keysAndValues ...interface{}) {
+	l.warn.Println(msg)
 }
